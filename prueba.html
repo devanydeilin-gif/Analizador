@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analizador de CV con IA</title>
+
+  <!-- Tipografía moderna -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  
+  <!-- Tesseract.js para OCR -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+ <style>
+/* ===================== */
+/* ESTILO GENERAL         */
+/* ===================== */
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: "Inter", sans-serif;
+  background: #f4f6fb;
+  color: #222;
+  display: flex;
+}
+
+/* ===================== */
+/* SIDEBAR                */
+/* ===================== */
+
+.sidebar {
+  width: 290px;
+  background: #16233a;
+  color: white;
+  height: 100vh;
+  padding: 28px 20px;
+  position: fixed;
+  overflow-y: auto;
+  box-shadow: 4px 0 18px rgba(0, 0, 0, 0.18);
+  border-right: 1px solid rgba(255,255,255,0.1);
+}
+
+.sidebar h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 18px;
+}
+
+.saved-item {
+  background: rgba(255,255,255,0.12);
+  padding: 14px;
+  border-radius: 10px;
+  margin-bottom: 14px;
+  cursor: pointer;
+  transition: 0.25s;
+  border: 1px solid transparent;
+}
+
+.saved-item:hover {
+  background: rgba(255,255,255,0.18);
+  border-color: rgba(255,255,255,0.3);
+}
+
+.saved-name {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.saved-date {
+  font-size: 12px;
+  opacity: 0.75;
+  margin-top: 4px;
+}
+
+.saved-reco {
+  font-size: 13px;
+  margin-top: 8px;
+  opacity: 0.95;
+  line-height: 1.35;
+}
+
+/* ===================== */
+/* CONTENIDO PRINCIPAL    */
+/* ===================== */
+
+.container {
+  width: 900px;
+  margin: auto;
+  padding: 45px 25px;
+  margin-left: 330px;
+}
+
+h1 {
+  text-align: center;
+  font-size: 34px;
+  font-weight: 700;
+  color: #16233a;
+  margin-bottom: 8px;
+}
+
+.subtitle {
+  text-align: center;
+  font-size: 17px;
+  color: #6d7a8b;
+  margin-bottom: 35px;
+}
+
+/* ===================== */
+/* TARJETA DE SUBIDA      */
+/* ===================== */
+
+.card {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+  margin-bottom: 25px;
+  border: 1px solid #e3e7ee;
+}
+
+.upload-box {
+  border: 2px dashed #b7c3d4;
+  padding: 35px;
+  text-align: center;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: 0.25s;
+  font-size: 18px;
+  color: #3a4a61;
+  font-weight: 500;
+}
+
+.upload-box:hover {
+  background: #f3f6ff;
+  border-color: #2b6bff;
+  color: #2b6bff;
+}
+
+/* ===================== */
+/* PREVIEW DE IMAGEN      */
+/* ===================== */
+
+#preview {
+  max-width: 300px;
+  border-radius: 14px;
+  display: none;
+  margin-top: 20px;
+  border: 1px solid #d8dce3;
+  box-shadow: 0 5px 20px rgba(0,0,0,0.10);
+}
+
+/* ===================== */
+/* BOTÓN ANALIZAR         */
+/* ===================== */
+
+button {
+  width: 100%;
+  margin-top: 20px;
+  padding: 16px;
+  background: #2b6bff;
+  color: white;
+  font-weight: 600;
+  border-radius: 12px;
+  border: none;
+  font-size: 17px;
+  cursor: pointer;
+  transition: 0.25s;
+}
+
+button:hover {
+  background: #1e53cc;
+}
+
+/* ===================== */
+/* RESPUESTA IA           */
+/* ===================== */
+
+#response {
+  margin-top: 30px;
+  padding: 30px;
+  background: #ffffff;
+  border-radius: 14px;
+  font-size: 17px;
+  line-height: 1.65;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.07);
+  border-left: 5px solid #2b6bff;
+  border-right: 1px solid #e3e7ee;
+}
+
+/* ===================== */
+/* BLOQUES DE LA IA       */
+/* ===================== */
+
+.cv-header {
+  background: #f8faff;
+  padding: 20px;
+  border-radius: 12px;
+  border-left: 5px solid #2b6bff;
+  margin-bottom: 25px;
+}
+
+.cv-field {
+  margin-bottom: 8px;
+  font-size: 16px;
+}
+
+.cv-label {
+  font-weight: 700;
+  color: #2b3655;
+}
+
+.cv-card {
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 20px;
+  border: 1px solid #e3e7ee;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.04);
+  margin-bottom: 20px;
+}
+
+.cv-card-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #2b3655;
+  margin-bottom: 10px;
+}
+
+.cv-card-body {
+  font-size: 16px;
+  line-height: 1.55;
+  color: #3b3b3b;
+}
+
+</style>
+
+
+</head>
+
+<body>
+
+
+  <!-- MENU LATERAL -->
+  <div class="sidebar">
+    <h2>📁 CV Guardados</h2>
+    <button id="clear-all" style="
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 18px;
+  background:#ff4d4d;
+  color:white;
+  border:none;
+  border-radius:10px;
+  font-size:15px;
+  cursor:pointer;
+  font-weight:600;
+">
+  🗑 Borrar todos los CV guardados
+</button>
+
+    <div id="saved-list"></div>
+  </div>
+
+  <div class="container">
+    
+    <h1>📄 Analizador Inteligente de Curriculum</h1>
+    <div class="subtitle">Sube una imagen del CV y obtén un reporte profesional</div>
+
+    <!-- Tarjeta de carga -->
+    <section class="card">
+      <label class="upload-box" for="file-input">
+        📤 Subir imagen del CV  
+        <br>
+      </label>
+
+      <input type="file" id="file-input" accept="image/*" style="display:none" />
+      <img id="preview" />
+    </section>
+
+    <!-- Botón -->
+    <button id="analyze-btn" onclick="procesarCV()">Analizar CV</button>
+
+
+    <!-- Resultados -->
+    <div id="response">Aquí aparecerá el análisis del CV...</div>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="script.js"></script>
+
+<script>
+/* ---------------- CONFIG (sin IA) ---------------- */
+
+const fileInput = document.getElementById("file-input");
+const preview = document.getElementById("preview");
+const responseBox = document.getElementById("response");
+const savedList = document.getElementById("saved-list");
+
+/* -------- Markdown → HTML -------- */
+function markdownToHTML(md) {
+  return md
+    .replace(/^### (.*$)/gim, "<h3>$1</h3>")
+    .replace(/^## (.*$)/gim, "<h2>$1</h2>")
+    .replace(/^# (.*$)/gim, "<h1>$1</h1>")
+    .replace(/\*\*(.*?)\*\*/gim, "<strong>$1</strong>")
+    .replace(/\*(.*?)\*/gim, "<em>$1</em>")
+    .replace(/^\- (.*$)/gim, "<ul><li>$1</li></ul>")
+    .replace(/\n\n/gim, "<br><br>");
+}
+function limpiarBloquesCodigo(texto) {
+  return texto
+    .replace(/```html/gi, "")
+    .replace(/```/g, "")
+    .trim();
+}
+
+
+/* -------- Preview -------- */
+fileInput.addEventListener("change", () => {
+  const file = fileInput.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    preview.src = e.target.result;
+    preview.style.display = "block";
+  };
+  reader.readAsDataURL(file);
+});
+document.getElementById("clear-all").addEventListener("click", () => {
+  if (!confirm("¿Seguro que deseas eliminar TODOS los CV guardados?")) return;
+
+  localStorage.removeItem("cv_data");
+  loadSaved();
+  responseBox.innerHTML = "Todos los análisis han sido eliminados.";
+});
+
+/* -------- Guardar análisis -------- */
+function saveAnalysis(nombre, correo, recomendacion, html, fecha) {
+  const entry = { nombre, correo, recomendacion, html, fecha };
+
+  const data = JSON.parse(localStorage.getItem("cv_data") || "[]");
+  data.push(entry);
+  localStorage.setItem("cv_data", JSON.stringify(data));
+
+  loadSaved();
+}
+
+
+/* -------- Mostrar menú guardado -------- */
+function loadSaved() {
+  savedList.innerHTML = "";
+  const data = JSON.parse(localStorage.getItem("cv_data") || "[]");
+  data.forEach((item, index) => {
+    const div = document.createElement("div");
+    div.className = "saved-item";
+
+    // Al hacer click en el item, mostrar el análisis y limpiar la imagen cargada
+    div.addEventListener('click', () => {
+      responseBox.innerHTML = item.html;
+      // Limpiar preview y input de archivo
+      if (preview) {
+        preview.src = '';
+        preview.style.display = 'none';
+      }
+      if (fileInput) {
+        try { fileInput.value = ''; } catch (e) { /* some browsers restrict clearing file inputs, ignore */ }
+      }
+    });
+
+    // Estructura del contenido
+    const nameDiv = document.createElement('div');
+    nameDiv.className = 'saved-name';
+    nameDiv.textContent = item.nombre;
+
+    const mailDiv = document.createElement('div');
+mailDiv.style.fontSize = "13px";
+mailDiv.style.opacity = "0.85";
+mailDiv.textContent = item.correo;
+
+    const dateDiv = document.createElement('div');
+    dateDiv.className = 'saved-date';
+    dateDiv.textContent = item.fecha;
+
+    const recoDiv = document.createElement('div');
+    recoDiv.className = 'saved-reco';
+    recoDiv.textContent = '⭐ ' + (item.recomendacion || '');
+
+    // Contenedor de acciones (Eliminar)
+    const actions = document.createElement('div');
+    actions.style.marginTop = '8px';
+
+    const delBtn = document.createElement('button');
+    delBtn.textContent = 'Eliminar';
+    delBtn.style.background = '#ff6b6b';
+    delBtn.style.border = 'none';
+    delBtn.style.color = 'white';
+    delBtn.style.padding = '8px 10px';
+    delBtn.style.borderRadius = '8px';
+    delBtn.style.cursor = 'pointer';
+
+    delBtn.addEventListener('click', (e) => {
+      e.stopPropagation(); // evitar que también abra el CV
+      if (!confirm(`¿Eliminar análisis de ${item.nombre}?`)) return;
+      data.splice(index, 1);
+      localStorage.setItem('cv_data', JSON.stringify(data));
+      loadSaved();
+      // Si el análisis mostrado corresponde al eliminado, limpiar
+      responseBox.innerHTML = '';
+    });
+
+    actions.appendChild(delBtn);
+
+    // Componer el item
+    div.appendChild(nameDiv);
+    div.appendChild(mailDiv);
+    div.appendChild(dateDiv);
+    div.appendChild(recoDiv);
+    div.appendChild(actions);
+
+    savedList.appendChild(div);
+  });
+}
+
+loadSaved();
+
+/* -------- Preprocesar imagen para mejor OCR -------- */
+async function preprocesarImagen(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Redimensionar si es muy grande
+        let width = img.width;
+        let height = img.height;
+        const maxDimension = 2000;
+        
+        if (width > maxDimension || height > maxDimension) {
+          if (width > height) {
+            height = (height / width) * maxDimension;
+            width = maxDimension;
+          } else {
+            width = (width / height) * maxDimension;
+            height = maxDimension;
+          }
+        }
+        
+        canvas.width = width;
+        canvas.height = height;
+        
+        // Dibujar imagen
+        ctx.drawImage(img, 0, 0, width, height);
+        
+        // Mejorar contraste y brillo
+        const imageData = ctx.getImageData(0, 0, width, height);
+        const data = imageData.data;
+        
+        for (let i = 0; i < data.length; i += 4) {
+          // Aumentar contraste
+          const factor = 1.2;
+          data[i] = Math.min(255, data[i] * factor);     // R
+          data[i + 1] = Math.min(255, data[i + 1] * factor); // G
+          data[i + 2] = Math.min(255, data[i + 2] * factor); // B
+        }
+        
+        ctx.putImageData(imageData, 0, 0);
+        resolve(canvas);
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/* -------- Analizar CV con OCR -------- */
+async function analizarCV() {
+  const file = fileInput.files[0];
+  if (!file) {
+    alert("Sube una imagen antes de analizar.");
+    return;
+  }
+
+  responseBox.innerHTML = "Preparando imagen para análisis... ⏳";
+
+  try {
+    // Preprocesar la imagen para mejor OCR
+    const imagenMejorada = await preprocesarImagen(file);
+    
+    responseBox.innerHTML = "Extrayendo texto del CV... ⏳";
+    
+    // Usar Tesseract con configuración mejorada
+    const { data: { text, confidence } } = await Tesseract.recognize(
+      imagenMejorada,
+      'spa+eng',
+      {
+        logger: (m) => {
+          if (m.status === 'recognizing text') {
+            const progress = Math.round(m.progress * 100);
+            responseBox.innerHTML = `Analizando CV... ${progress}% ⏳`;
+          }
+        },
+        tessedit_pageseg_mode: Tesseract.PSM.AUTO,
+      }
+    );
+
+    console.log("Texto extraído:", text);
+    console.log("Confianza OCR:", confidence + "%");
+
+    // Analizar el texto extraído
+    const analisis = analizarTextoCV(text);
+    
+    // Calcular calidad del OCR
+    const calidadOCR = confidence > 70 ? '🟢 Alta' : confidence > 50 ? '🟡 Media' : '🔴 Baja';
+    
+    const html = `
+      <div class="cv-header">
+        <div class="cv-field"><span class="cv-label">Nombre:</span> ${analisis.nombre}</div>
+        <div class="cv-field"><span class="cv-label">Correo:</span> ${analisis.correo}</div>
+        ${analisis.telefono ? `<div class="cv-field"><span class="cv-label">Teléfono:</span> ${analisis.telefono}</div>` : ''}
+        <div class="cv-field"><span class="cv-label">Calidad OCR:</span> ${calidadOCR} (${Math.round(confidence)}%)</div>
+        <div class="cv-field"><span class="cv-label">Puntuación:</span> ${analisis.puntuacion}/6 ⭐</div>
+      </div>
+
+      <div class="cv-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none;">
+        <div class="cv-card-title" style="color: white;">💼 Recomendación Principal</div>
+        <div class="cv-card-body" style="font-size: 17px; line-height: 1.6;">
+          ${analisis.recomendacion}
+        </div>
+      </div>
+
+      <div class="cv-card">
+        <div class="cv-card-title">👤 Perfil Profesional</div>
+        <div class="cv-card-body">
+          ${analisis.perfil}
+        </div>
+      </div>
+
+      <div class="cv-card">
+        <div class="cv-card-title">💼 Experiencia Laboral</div>
+        <div class="cv-card-body">
+          ${analisis.experiencia}
+          ${analisis.aniosExperiencia ? `<br><br><strong>Años de experiencia estimados:</strong> ${analisis.aniosExperiencia}` : ''}
+        </div>
+      </div>
+
+      <div class="cv-card">
+        <div class="cv-card-title">🎓 Formación Académica</div>
+        <div class="cv-card-body">
+          ${analisis.educacion}
+        </div>
+      </div>
+
+      <div class="cv-card">
+        <div class="cv-card-title">🔧 Habilidades y Competencias</div>
+        <div class="cv-card-body">
+          ${analisis.habilidades}
+        </div>
+      </div>
+
+      <div class="cv-card">
+        <div class="cv-card-title">✨ Fortalezas Identificadas</div>
+        <div class="cv-card-body">
+          ${analisis.fortalezas}
+        </div>
+      </div>
+
+      ${analisis.areasMejora ? `
+      <div class="cv-card">
+        <div class="cv-card-title">📈 Áreas de Mejora</div>
+        <div class="cv-card-body">
+          ${analisis.areasMejora}
+        </div>
+      </div>
+      ` : ''}
+
+      <div class="cv-card">
+        <div class="cv-card-title">📋 Conclusiones y Siguientes Pasos</div>
+        <div class="cv-card-body">
+          ${analisis.recomendacionesFinal}
+        </div>
+      </div>
+      
+      <div style="margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 10px; font-size: 13px; color: #666;">
+        📊 <strong>Texto extraído:</strong> ${text.length} caracteres | <strong>Palabras:</strong> ${text.split(/\s+/).length}
+      </div>
+    `;
+
+    responseBox.innerHTML = html;
+
+    const fecha = new Date().toLocaleString();
+    saveAnalysis(analisis.nombre, analisis.correo, analisis.recomendacion, html, fecha);
+
+  } catch (error) {
+    console.error("Error en OCR:", error);
+    responseBox.innerHTML = `
+      <div style="color: #ff6b6b; padding: 20px; background: #fff5f5; border-radius: 12px; border-left: 4px solid #ff6b6b;">
+        <strong>⚠️ Error al procesar la imagen</strong><br><br>
+        No se pudo extraer el texto del CV. Asegúrate de que la imagen sea clara y legible.
+      </div>
+    `;
+  }
+}
+async function limpiarYExtraer(textoOCR) {
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer TU_API_KEY",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model: "gpt-4.1-mini",
+      messages: [{
+        role: "system",
+        content: `
+Eres un experto en reconstruir información dañada por OCR.
+Corrige errores de separación, letras perdidas y ruido.
+Extrae la información en este JSON:
+
+{
+  "nombre": "",
+  "correo": "",
+  "telefono": "",
+  "perfil": "",
+  "experiencia": "",
+  "anios_experiencia": "",
+  "educacion": "",
+  "habilidades": [],
+  "fortalezas": [],
+  "areas_mejora": [],
+  "recomendacion": ""
+}
+        `
+      },{
+        role: "user",
+        content: textoOCR
+      }]
+    })
+  });
+
+  const data = await res.json();
+  return JSON.parse(data.choices[0].message.content);
+}
+
+/* -------- Función para analizar el texto extraído -------- */
+function analizarTextoCV(texto) {
+  const textoLower = texto.toLowerCase();
+  const lineas = texto.split('\n').filter(l => l.trim().length > 0);
+  
+  // ============ EXTRAER CORREO PRIMERO (más confiable) ============
+  let correo = "No especificado";
+  // Buscar correo electrónico con validación más estricta
+  const correoMatches = texto.match(/[a-zA-Z0-9][a-zA-Z0-9._-]*@[a-zA-Z0-9][a-zA-Z0-9.-]*\.[a-zA-Z]{2,}/g);
+  
+  if (correoMatches && correoMatches.length > 0) {
+    // Filtrar correos válidos (que no sean placeholders o ejemplos)
+    const correosValidos = correoMatches.filter(email => {
+      const lower = email.toLowerCase();
+      return !lower.includes('example') && 
+             !lower.includes('ejemplo') && 
+             !lower.includes('test') &&
+             !lower.includes('xxx') &&
+             lower.length > 5;
+    });
+    
+    if (correosValidos.length > 0) {
+      correo = correosValidos[0].toLowerCase();
+    }
+  }
+  
+  // ============ EXTRAER NOMBRE (múltiples estrategias) ============
+  let nombre = "Candidato";
+  let nombreEncontrado = false;
+  
+  // Estrategia 1: Buscar etiqueta explícita "Nombre:" o "Name:"
+  let nombreMatch = texto.match(/(?:nombre completo|nombre|name)[:\s]*\n?\s*([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+){1,3})/i);
+  
+  if (nombreMatch && nombreMatch[1]) {
+    const candidato = nombreMatch[1].trim();
+    // Validar que no sea una palabra clave común
+    if (!/(curriculum|vitae|resumen|perfil|objetivo|contacto)/i.test(candidato)) {
+      nombre = candidato.replace(/\s+/g, ' ');
+      nombreEncontrado = true;
+    }
+  }
+  
+  // Estrategia 2: Buscar nombre en MAYÚSCULAS completo (común en CVs)
+  if (!nombreEncontrado) {
+    // Buscar líneas con todo en mayúsculas que parezcan nombres
+    for (let i = 0; i < Math.min(8, lineas.length); i++) {
+      const linea = lineas[i].trim();
+      
+      // Verificar si es todo mayúsculas y tiene formato de nombre
+      if (/^[A-ZÁÉÍÓÚÑ\s]{10,60}$/.test(linea)) {
+        const palabras = linea.split(/\s+/);
+        
+        // Debe tener 2-4 palabras (nombre y apellidos)
+        if (palabras.length >= 2 && palabras.length <= 4) {
+          // Verificar que no sean palabras clave
+          const esNombre = !palabras.some(p => 
+            /(CURRICULUM|VITAE|RESUMEN|CV|PERFIL|OBJETIVO|PROFESIONAL|EXPERIENCIA|EDUCACION|CONTACTO)/i.test(p)
+          );
+          
+          if (esNombre) {
+            // Convertir a formato título
+            nombre = palabras.map(p => 
+              p.charAt(0) + p.slice(1).toLowerCase()
+            ).join(' ');
+            nombreEncontrado = true;
+            break;
+          }
+        }
+      }
+    }
+  }
+  
+  // Estrategia 3: Buscar nombre con formato título en primeras líneas
+  if (!nombreEncontrado) {
+    for (let i = 0; i < Math.min(5, lineas.length); i++) {
+      const linea = lineas[i].trim();
+      
+      // Buscar patrón: Primera Letra Mayúscula En Cada Palabra
+      const match = linea.match(/^([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+){1,3})$/);
+      
+      if (match) {
+        const candidato = match[1];
+        const palabras = candidato.split(/\s+/);
+        
+        // Verificar longitud razonable de nombre
+        if (candidato.length >= 8 && candidato.length <= 50 && palabras.length >= 2) {
+          const esNombre = !/(Curriculum|Vitae|Resumen|Perfil|Objetivo|Profesional|Experiencia)/i.test(candidato);
+          
+          if (esNombre) {
+            nombre = candidato;
+            nombreEncontrado = true;
+            break;
+          }
+        }
+      }
+    }
+  }
+  
+  // Estrategia 4: Si el correo está disponible, extraer nombre del correo
+  if (!nombreEncontrado && correo !== "No especificado") {
+    const nombreCorreo = correo.split('@')[0];
+    
+    // Intentar reconstruir nombre del correo (ej: juan.perez@email.com -> Juan Perez)
+    if (nombreCorreo.includes('.')) {
+      const partes = nombreCorreo.split('.');
+      if (partes.length === 2) {
+        nombre = partes.map(p => 
+          p.charAt(0).toUpperCase() + p.slice(1).toLowerCase()
+        ).join(' ');
+        nombreEncontrado = true;
+      }
+    } else if (nombreCorreo.includes('_')) {
+      const partes = nombreCorreo.split('_');
+      if (partes.length === 2) {
+        nombre = partes.map(p => 
+          p.charAt(0).toUpperCase() + p.slice(1).toLowerCase()
+        ).join(' ');
+        nombreEncontrado = true;
+      }
+    }
+  }
+  
+  // Limpiar nombre final
+  nombre = nombre.replace(/\s+/g, ' ').trim();
+  
+  // ============ EXTRAER TELÉFONO ============
+  let telefono = "";
+  // Patrones para teléfonos mexicanos y generales
+  const telPatterns = [
+    /\+?52[\s-]?1?[\s-]?\d{10}/,  // +52 1 5512345678
+    /\d{3}[\s.-]\d{3}[\s.-]\d{4}/, // 555-123-4567
+    /\(\d{3}\)[\s.-]?\d{3}[\s.-]?\d{4}/, // (555) 123-4567
+    /\d{10}/, // 5551234567
+  ];
+  
+  for (const pattern of telPatterns) {
+    const match = texto.match(pattern);
+    if (match) {
+      telefono = match[0].trim();
+      break;
+    }
+  }
+  
+  // Extraer ubicación/dirección
+  let ubicacion = "";
+  const ubicacionMatch = texto.match(/(?:ciudad|dirección|domicilio)[:\s]+([^\n]{5,100})/i);
+  if (ubicacionMatch) {
+    ubicacion = ubicacionMatch[1].trim();
+  }
+  
+  // ============ DETECTAR EXPERIENCIA LABORAL (MEJORADO) ============
+  let experiencia = "No detectada";
+  let experienciaDetallada = [];
+  let aniosExperiencia = "";
+  
+  // Buscar años de experiencia explícitos
+  const aniosMatch = texto.match(/(\d+)\s*(?:años?|years?)\s*(?:de\s*)?(?:experiencia)/i);
+  if (aniosMatch) {
+    aniosExperiencia = aniosMatch[1] + " años";
+  }
+  
+  // Palabras clave de experiencia laboral
+  const keywordsExperiencia = [
+    'experiencia', 'laboral', 'trabajo', 'empresa', 'compañía', 'puesto', 
+    'cargo', 'posición', 'empleado', '職', 'profesional', 'desempeñ'
+  ];
+  
+  const tieneExperiencia = keywordsExperiencia.some(keyword => textoLower.includes(keyword));
+  
+  if (tieneExperiencia) {
+    const puestos = [];
+    
+    // Estrategia 1: Buscar por etiquetas explícitas
+    const puestosExplicitos = texto.match(/(?:puesto|cargo|posición|título)[:\s]+([^\n]{5,100})/gi);
+    if (puestosExplicitos) {
+      puestos.push(...puestosExplicitos.map(p => p.replace(/(?:puesto|cargo|posición|título)[:\s]+/i, '').trim()));
+    }
+    
+    const empresasExplicitas = texto.match(/(?:empresa|compañía|organización|empleador)[:\s]+([^\n]{5,100})/gi);
+    if (empresasExplicitas) {
+      puestos.push(...empresasExplicitas.map(e => e.replace(/(?:empresa|compañía|organización|empleador)[:\s]+/i, 'en ').trim()));
+    }
+    
+    // Estrategia 2: Buscar patrones de fechas con trabajos (2020-2023, Enero 2020 - Presente)
+    const patronesFechas = [
+      /(\d{4})\s*[-–—]\s*(\d{4}|presente|actual|today)/gi,
+      /(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\s+\d{4}\s*[-–—]\s*(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)?\s*(?:\d{4}|presente|actual)?/gi,
+      /(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\s+\d{4}\s*[-–—]\s*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)?\s*(?:\d{4}|present)?/gi
+    ];
+    
+    for (const patron of patronesFechas) {
+      const matches = texto.matchAll(patron);
+      for (const match of matches) {
+        // Extraer líneas cercanas a las fechas (probablemente contengan el puesto)
+        const index = match.index;
+        const inicio = Math.max(0, index - 100);
+        const fin = Math.min(texto.length, index + 150);
+        const contexto = texto.substring(inicio, fin);
+        
+        // Buscar líneas que parezcan puestos de trabajo
+        const lineasContexto = contexto.split('\n').filter(l => {
+          const limpia = l.trim();
+          return limpia.length > 5 && 
+                 limpia.length < 100 && 
+                 !limpia.match(/^\d/) && // No empiece con número
+                 !/^(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)/i.test(limpia);
+        });
+        
+        if (lineasContexto.length > 0) {
+          puestos.push(`${lineasContexto[0].substring(0, 80)} (${match[0]})`);
+        }
+      }
+    }
+    
+    // Estrategia 3: Buscar títulos de trabajo comunes
+    const titulosComunes = [
+      'gerente', 'director', 'coordinador', 'analista', 'asistente', 'ingeniero', 
+      'desarrollador', 'programador', 'diseñador', 'contador', 'vendedor',
+      'supervisor', 'jefe', 'especialista', 'consultor', 'técnico', 'administrador',
+      'manager', 'developer', 'designer', 'engineer', 'analyst', 'assistant'
+    ];
+    
+    for (const titulo of titulosComunes) {
+      const regex = new RegExp(`(${titulo}[^\\n]{5,80})`, 'gi');
+      const matches = texto.match(regex);
+      if (matches && puestos.length < 5) {
+        puestos.push(...matches.slice(0, 2).map(m => m.trim()));
+      }
+    }
+    
+    // Estrategia 4: Buscar sección "EXPERIENCIA" y extraer lo que sigue
+    const seccionExp = texto.match(/(?:EXPERIENCIA|EXPERIENCE|TRAYECTORIA)(?:\s+LABORAL|\s+PROFESIONAL)?[:\s]*\n([\s\S]{50,500}?)(?:\n\n|EDUCACI[OÓ]N|FORMACI[OÓ]N|HABILIDADES|SKILLS)/i);
+    if (seccionExp && puestos.length < 3) {
+      const contenido = seccionExp[1];
+      const lineasExp = contenido.split('\n')
+        .filter(l => l.trim().length > 10 && l.trim().length < 120)
+        .slice(0, 4);
+      puestos.push(...lineasExp.map(l => l.trim()));
+    }
+    
+    // Compilar experiencia
+    if (puestos.length > 0) {
+      // Eliminar duplicados y limpiar
+      const puestosUnicos = [...new Set(puestos)].slice(0, 5);
+      experiencia = puestosUnicos.map((p, i) => `${i + 1}. ${p}`).join('<br>');
+      experienciaDetallada = puestosUnicos;
+    } else {
+      experiencia = "Se detecta experiencia laboral en el CV. Revisar documento para más detalles.";
+    }
+  }
+  
+  // Detectar educación (mejorado)
+  let educacion = "No detectada";
+  const educacionKeywords = ["universidad", "instituto", "licenciatura", "ingeniería", 
+                             "maestría", "doctorado", "bachiller", "técnico", "diplomado",
+                             "educación", "estudios", "formación académica"];
+  
+  if (educacionKeywords.some(keyword => textoLower.includes(keyword))) {
+    const eduMatch = texto.match(/(?:universidad|instituto|licenciatura|ingeniería|maestría)[:\s]+([^\n]{5,100})/i);
+    if (eduMatch) {
+      educacion = eduMatch[1].trim();
+    } else {
+      const nivelMatch = texto.match(/(licenciatura|ingeniería|maestría|doctorado|técnico)[^\n]{0,60}/i);
+      educacion = nivelMatch ? nivelMatch[0].trim() : "Formación académica mencionada";
+    }
+  }
+  
+  // Detectar habilidades (mejorado - más completo)
+  let habilidades = [];
+  const skillsKeywords = {
+    'Ofimática': ["excel", "word", "powerpoint", "office", "outlook"],
+    'Programación': ["python", "javascript", "java", "c++", "html", "css", "sql", "react", "node"],
+    'Diseño': ["photoshop", "illustrator", "autocad", "corel", "indesign"],
+    'Idiomas': ["inglés", "francés", "alemán", "portugués", "español"],
+    'Soft Skills': ["comunicación", "liderazgo", "trabajo en equipo", "creatividad", "organización", "responsabilidad"]
+  };
+  
+  for (const [categoria, skills] of Object.entries(skillsKeywords)) {
+    const found = skills.filter(skill => textoLower.includes(skill));
+    if (found.length > 0) {
+      habilidades.push(`${categoria}: ${found.join(', ')}`);
+    }
+  }
+  
+  const habilidadesTexto = habilidades.length > 0 ? habilidades.join('; ') : "No detectadas claramente";
+  
+  // Generar perfil mejorado
+  const perfil = `${nombre}${correo !== "No especificado" ? ` (${correo})` : ""} presenta un currículum vitae ${
+    experiencia !== "No detectada" && educacion !== "No detectada" ? "completo con experiencia profesional y formación académica documentada" :
+    experiencia !== "No detectada" ? "con experiencia profesional destacada" :
+    educacion !== "No detectada" ? "con formación académica sólida" :
+    "con información básica"
+  }. ${telefono ? `Contacto disponible: ${telefono}.` : ""}`;
+  
+  // Generar fortalezas mejoradas
+  const puntosFortaleza = [];
+  if (correo !== "No especificado") puntosFortaleza.push("Información de contacto completa");
+  if (habilidades.length > 0) puntosFortaleza.push(`Habilidades técnicas identificadas en ${habilidades.length} categorías`);
+  if (experiencia !== "No detectada") puntosFortaleza.push("Experiencia laboral demostrable");
+  if (educacion !== "No detectada") puntosFortaleza.push("Formación académica acreditada");
+  
+  const fortalezas = puntosFortaleza.length > 0 ? 
+    puntosFortaleza.join('. ') + `. ${habilidadesTexto}` : 
+    "Se recomienda revisar el CV manualmente para identificar fortalezas específicas.";
+  
+  // Generar recomendación mejorada
+  const score = (correo !== "No especificado" ? 1 : 0) + 
+                (experiencia !== "No detectada" ? 2 : 0) + 
+                (educacion !== "No detectada" ? 2 : 0) + 
+                (habilidades.length > 0 ? 1 : 0);
+  
+  let recomendacion;
+  if (score >= 5) {
+    recomendacion = `${nombre} es un candidato muy completo. CV bien estructurado con experiencia y formación verificables. RECOMENDADO para entrevista prioritaria.`;
+  } else if (score >= 3) {
+    recomendacion = `Candidato viable con perfil adecuado. Se recomienda continuar con el proceso de selección.`;
+  } else {
+    recomendacion = `Se requiere información adicional. Considerar solicitar CV actualizado o datos complementarios.`;
+  }
+  
+  const recomendacionesFinal = `Basado en el análisis del CV, ${
+    score >= 4 ? "el candidato cumple con los requisitos esperados y muestra un perfil profesional sólido" :
+    score >= 2 ? "el candidato presenta información básica que requiere validación en entrevista" :
+    "se sugiere solicitar documentación adicional antes de continuar"
+  }. ${correo !== "No especificado" ? `Contactar vía ${correo}${telefono ? ` o ${telefono}` : ""} para coordinar siguiente fase.` : "Solicitar datos de contacto actualizados."}`;
+  
+  // Generar áreas de mejora
+  const areasMejora = [];
+  if (correo === "No especificado") areasMejora.push("Agregar información de contacto válida");
+  if (experiencia === "No detectada") areasMejora.push("Detallar experiencia laboral con fechas y responsabilidades");
+  if (educacion === "No detectada") areasMejora.push("Incluir formación académica completa");
+  if (habilidades.length === 0) areasMejora.push("Especificar habilidades técnicas y competencias");
+  if (!telefono) areasMejora.push("Proporcionar número telefónico para contacto directo");
+  
+  const areasMejoraTexto = areasMejora.length > 0 ? 
+    areasMejora.map((area, i) => `${i + 1}. ${area}`).join('<br>') : 
+    null;
+  
+  return {
+    nombre,
+    correo,
+    telefono,
+    ubicacion,
+    experiencia,
+    educacion,
+    habilidades: habilidadesTexto,
+    perfil,
+    fortalezas,
+    recomendacion,
+    recomendacionesFinal,
+    areasMejora: areasMejoraTexto,
+    aniosExperiencia,
+    puntuacion: score
+  };
+}
+
+document.getElementById("analyze-btn").onclick = analizarCV;
+</script>
+
+</body>
+</html>
